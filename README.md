@@ -18,7 +18,7 @@ listed as available only once they are implemented and tested.
 | Capability | Status |
 | --- | --- |
 | Architecture and design documents | Drafted |
-| PostgreSQL and Kafka via Docker Compose | Defined, see [Deployment](docs/DEPLOYMENT.md) |
+| PostgreSQL and Kafka via Docker Compose | Verified locally, see [Deployment](docs/DEPLOYMENT.md) |
 | Synthetic event generator | Planned (next) |
 | Kafka ingestion, detection, API, dashboard | Planned |
 | Machine learning, Spark, AI assistant, security, observability | Planned |

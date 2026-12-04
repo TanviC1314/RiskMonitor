@@ -39,4 +39,10 @@ Stop with `docker compose down`. Adding `-v` also deletes the stored data.
 | Compose file syntax (`docker compose config`) | Passed |
 | PostgreSQL service: health check and query | Passed |
 | Topic script shell syntax (`bash -n`) | Passed |
-| Kafka service and topic creation | **Not yet run** |
+| Kafka service health check | Passed |
+| Seven topics created with the designed partitions and retention | Passed |
+| Running topic creation a second time | Passed |
+| Produce and consume one record inside the container | Passed |
+| Metadata request from the Windows host to `localhost:9092` | Passed |
+| Topics and records survive `docker compose down` and `up` | Passed |
+| Producing and consuming from a host application | Not yet run (Milestone 3) |
