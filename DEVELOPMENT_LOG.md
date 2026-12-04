@@ -35,7 +35,8 @@ Newest entries first.
 
 **Fixes applied**
 
-- None needed.
+- The repository was created by hand under the name `RiskMonitor` (the project name stays
+  SentinelTrade). The remote was pointed at it and the first four commits were pushed.
 
 **Next task**
 

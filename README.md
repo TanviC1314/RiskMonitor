@@ -2,6 +2,9 @@
 
 **Real-time financial market surveillance and AI-assisted investigation platform.**
 
+SentinelTrade is the project name; the GitHub repository is
+[RiskMonitor](https://github.com/TanviC1314/RiskMonitor).
+
 > **Independent portfolio project.** SentinelTrade is not affiliated with TD Securities or any
 > other institution, uses no proprietary data, and does not reproduce any internal system.
 > All trading data is synthetic.
@@ -116,7 +119,7 @@ A minimal CI workflow is added with the first code.
 ## Repository layout
 
 ```text
-SentinelTrade/
+RiskMonitor/
   backend/
     src/sentineltrade/
       common/       shared event schemas, configuration, logging
