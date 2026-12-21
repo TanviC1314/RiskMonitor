@@ -22,6 +22,17 @@ does not show that the orders caused the movement.
 
 A rule needing a baseline does not fire until a minimum history exists.
 
+## How the generator simulates spoofing
+
+Three repeated cycles per scenario: a large limit order (8 to 15 times the instrument's average
+size) is placed one tick inside the best price, a smaller market order is sent on the opposite
+side and trades, and the large order is cancelled 1.5 to 5.5 seconds after it was placed. The
+orders go through the same matching engine as normal flow, so they can be partly filled.
+
+Not modelled yet: any price effect of the large order, and scenarios where the pattern is
+hidden among other activity. Detectors tested only on this pattern prove little about harder
+cases.
+
 ## Risk score
 
 Each alert has a score from 0 to 100 built from named, configurable components, for example

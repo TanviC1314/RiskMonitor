@@ -1,6 +1,17 @@
 # Testing
 
-Status: **strategy only; there is no application code or test suite yet.**
+Status: **unit tests exist for the event schemas and the synthetic data generator** (135 tests).
+Everything else below is planned.
+
+Run the current suite from `backend/`:
+
+```powershell
+.venv\Scripts\python -m pytest
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m ruff format --check .
+```
+
+GitHub Actions runs the same three commands on every push to `main` and on pull requests.
 
 | Level | Scope | Tooling |
 | --- | --- | --- |
@@ -16,4 +27,6 @@ Status: **strategy only; there is no application code or test suite yet.**
 - Each detector is tested with suspicious, normal and near-threshold cases.
 - Invalid, duplicate, late and out-of-order events are tested explicitly.
 - Tests use fixed seeds.
+- Generated streams are replayed by `tests/consistency.py`, which fails if any order, cancel or
+  execution cannot be explained by the events before it.
 - A number is published only with the command that reproduces it.

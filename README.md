@@ -11,15 +11,15 @@ SentinelTrade is the project name; the GitHub repository is
 
 ## Project status
 
-**Milestone 1 (foundation) is in progress. There is no runnable application yet.**
-The repository currently holds the design and the local infrastructure definition. Features are
-listed as available only once they are implemented and tested.
+**Milestones 1 and 2 are complete: design documents, local infrastructure and a synthetic data
+generator. The pipeline, detection, API and dashboard are not built yet.** Features are listed as
+available only once they are implemented and tested.
 
 | Capability | Status |
 | --- | --- |
 | Architecture and design documents | Drafted |
 | PostgreSQL and Kafka via Docker Compose | Verified locally, see [Deployment](docs/DEPLOYMENT.md) |
-| Synthetic event generator | Planned (next) |
+| Synthetic event generator | Implemented: normal flow, spoofing scenarios with labels, data faults, CLI |
 | Kafka ingestion, detection, API, dashboard | Planned |
 | Machine learning, Spark, AI assistant, security, observability | Planned |
 
@@ -97,8 +97,8 @@ Java/Spring Boot is not used: nothing in the design currently needs a second bac
 
 ## Roadmap
 
-- [ ] **M1 Foundation:** repository, documents, structure, Docker configuration
-- [ ] **M2 Synthetic data:** reference data, event schemas, order and execution generator, tests
+- [x] **M1 Foundation:** repository, documents, structure, Docker configuration
+- [x] **M2 Synthetic data:** reference data, event schemas, order and execution generator, tests
 - [ ] **M3 Event streaming:** topics, producers, consumers, validation, dead letters, tests
 - [ ] **M4 Database and backend:** schema, migrations, persistence, FastAPI, tests
 - [ ] **M5 Surveillance engine:** rules, risk scoring, explainable alerts
@@ -115,6 +115,20 @@ One thin end-to-end slice comes before breadth. It takes parts of M2 to M7:
 
 with automated tests, verified by following a single event from ingestion to the screen.
 A minimal CI workflow is added with the first code.
+
+## Generate synthetic data
+
+Needs Python 3.11. From the repository root:
+
+```powershell
+cd backend
+py -3.11 -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev]"
+.venv\Scripts\python -m sentineltrade.generator --seed 7 --duration 300 --spoofing 3 --out ..\data\demo
+.venv\Scripts\python -m pytest
+```
+
+Output files and options are described in the [data dictionary](docs/DATA_DICTIONARY.md).
 
 ## Repository layout
 

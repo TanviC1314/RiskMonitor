@@ -83,17 +83,49 @@ how trades between related accounts are found.
 | Trader | `trader_id`, `desk` |
 | Instrument | `instrument_id`, `symbol`, `currency`, `exchange`, `tick_size`, `reference_price`, `average_order_size` |
 
+## Generating data
+
+```powershell
+cd backend
+.venv\Scripts\python -m sentineltrade.generator --seed 7 --duration 300 --spoofing 3 `
+  --duplicate-rate 0.01 --late-rate 0.02 --out ..\data\demo
+```
+
+The same arguments always produce byte-identical files. The output folder (git-ignored) holds:
+
+| File | Content |
+| --- | --- |
+| `events.jsonl` | One delivery per line: `arrival_ts`, `topic`, `key`, `value` (the event). Sorted by arrival time |
+| `labels.json` | Ground-truth scenario labels, for evaluation only |
+| `faults.json` | Manifest of every injected data fault |
+| `reference.json` | Accounts, traders and instruments |
+| `config.json` | The settings used |
+
+Normal flow comes from a small order-matching engine, so every execution has two real orders
+behind it, both sides share a `match_id`, and a cancellation always equals the open quantity.
+Accounts in the same simulated group never match each other, as with venue self-trade
+prevention; wash-trading scenarios will be injected deliberately.
+
 ## Injected data faults
 
-| Fault | Expected handling |
-| --- | --- |
-| Duplicate event | Ignored by `event_id`, counted |
-| Missing required field | Dead-lettered with reason |
-| Invalid value (negative quantity, unknown instrument) | Dead-lettered with reason |
-| Late arrival | Stored and flagged `is_late` |
-| Burst | Absorbed by Kafka; consumer lag is measured |
+Applied to serialised records, with probabilities per event. The first three are mutually
+exclusive; duplicates and late arrival are independent.
+
+| Fault | What is injected | Expected handling |
+| --- | --- | --- |
+| `MISSING_FIELD` | One required field removed (`event_id` and `event_type` are never removed) | Dead-lettered with reason |
+| `INVALID_VALUE` | Negative or zero quantity or price, bad side, lower-case currency, malformed or timezone-less timestamp | Dead-lettered with reason |
+| `UNKNOWN_REFERENCE` | Valid schema, but an instrument or account that is not in reference data | Rejected by the consistency check, dead-lettered |
+| `DUPLICATE` | The same record delivered again within 5 seconds | Ignored by `event_id`, counted |
+| `LATE` | Arrival delayed 30 to 300 seconds (configurable) after event time | Stored, flagged `is_late` |
+
+Bursts are a property of replay speed and will be produced by the Kafka producer in
+Milestone 3, not in the files.
 
 ## Ground-truth labels
 
-The generator writes scenario labels (`scenario_id`, category, account, instrument, time range,
-event IDs) to a separate file used only for evaluation. Labels are never placed on events.
+The generator writes scenario labels to `labels.json`, never onto events. A label holds the
+scenario ID, category, the subject accounts (not their counterparties), instrument, time range,
+every order the scenario entered, and the events its script produced. So far only spoofing is
+implemented; layering, wash trading, unusual activity and pre-announcement scenarios follow in
+Milestone 5, together with the detectors.

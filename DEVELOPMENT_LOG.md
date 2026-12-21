@@ -2,6 +2,59 @@
 
 Newest entries first.
 
+## 2026-12-21: Synthetic data generator (Milestone 2)
+
+**Implemented**
+
+- Python project (pydantic, pytest, ruff) and event schemas for all seven event types.
+- Seeded reference data: accounts with simulated related groups, traders, fictional instruments.
+- An order-matching engine and a normal trading flow driven through it.
+- Spoofing scenarios with ground-truth labels kept apart from events.
+- Fault injection (duplicates, missing fields, invalid values, unknown references, late
+  arrivals) with a fault manifest, and a command line tool.
+- GitHub Actions workflow running lint, format check and tests.
+
+**Technical decisions**
+
+- Events come from a real matching process instead of random rows, so every execution has two
+  orders behind it and cancels equal the open quantity. A replay checker in the tests enforces
+  this.
+- Scenario orders go through the same engine and are shielded from random normal-flow cancels.
+- Labels and the fault manifest are separate files; the stream carries neither.
+- Prices are `Decimal` and travel as strings; timestamps must carry a timezone.
+- Scenario count is explicit (`--spoofing N`) for now. A single "proportion of suspicious
+  activity" setting needs several scenario types to be meaningful, so it comes with Milestone 5.
+
+**Tests performed**
+
+- 135 unit tests pass; `ruff check` and `ruff format --check` are clean.
+- Generator invariants held on every seed tried. A manual check of 100 spoofing scenarios over 20
+  seeds found every large order cancelled, and one of 300 cycles without an opposite-side
+  execution.
+- Command line run: seed 7, 300 s, produced 19,328 records and 3 labelled scenarios.
+
+**Problems encountered and fixes**
+
+- A cancel of a partly filled market order was stamped before its own fills. The engine's clock
+  now never moves backwards.
+- That clock only advanced on fills, so an out-of-order request after a plain order was not
+  clamped. It now advances on every emitted event (found by a unit test).
+- Normal-flow cancels could remove a scenario's own order, leaving it without a scripted cancel
+  and the label incomplete. Scenario orders are now protected.
+- `schema_version` had a default, so records without it validated. It is now required (found by
+  the fault tests).
+
+**Not verified**
+
+- The CI workflow was pushed but its first run has not been checked.
+
+**Next task**
+
+- Milestone 3: Kafka producer replaying the generated stream (including bursts), consumer with
+  validation, deduplication and dead-letter routing, and integration tests against Compose.
+
+**Commits:** `814fbd4`, `2730398`, `a203f5b`, `e69c595`, `d5b9828`, `504efb7`, `ac1bbfd`, `3e53494`
+
 ## 2026-12-04: Kafka verification
 
 **Implemented:** no code or configuration changes; verification of the Compose stack.
