@@ -1,7 +1,7 @@
 # Data dictionary
 
-Status: **draft contract**. It becomes authoritative when implemented as Pydantic models in
-Milestone 2, with JSON Schema generated from them.
+Status: **implemented** as Pydantic models in `backend/src/sentineltrade/common/events.py`
+(Milestone 2). The code is authoritative; this page explains it.
 
 All data is synthetic. Identifiers such as `ACC-000123` refer to no real person or firm.
 
@@ -13,7 +13,7 @@ All data is synthetic. Identifiers such as `ACC-000123` refer to no real person 
 | `event_type` | enum | See below |
 | `schema_version` | integer | Starts at 1 |
 | `event_ts` | ISO-8601 UTC | When it happened (event time) |
-| `source` | string | Producing system and generator run ID |
+| `source` | identifier | Producing system and run, for example `generator-run-0001` |
 
 `ingested_at`, topic, partition and offset are added by ingestion, not by the producer.
 
@@ -46,6 +46,10 @@ All data is synthetic. Identifiers such as `ACC-000123` refer to no real person 
 
 Prices are strings on the wire and `Decimal` in code to avoid floating-point rounding.
 
+Identifiers (`account_id`, `order_id`, `source` and so on) are 1 to 64 characters from
+`A-Z a-z 0-9 _ -`. Timestamps must include a timezone and are normalised to UTC. Unknown
+fields are rejected. A price has at most 6 decimal places.
+
 One execution event is emitted for each side of a match. The two share a `match_id`, which is
 how trades between related accounts are found.
 
@@ -57,7 +61,7 @@ how trades between related accounts are found.
   "event_type": "ORDER_NEW",
   "schema_version": 1,
   "event_ts": "2026-01-15T10:32:04.125Z",
-  "source": "generator/run-0001",
+  "source": "generator-run-0001",
   "account_id": "ACC-000123",
   "trader_id": "TRD-0042",
   "instrument_id": "INS-007",
