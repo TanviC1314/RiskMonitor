@@ -85,7 +85,7 @@ class _EventBase(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     event_id: UUID
-    schema_version: Literal[1] = SCHEMA_VERSION
+    schema_version: Literal[1]  # required: a record without it has an unknown contract
     event_ts: AwareDatetime
     source: Identifier
 

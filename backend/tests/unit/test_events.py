@@ -94,11 +94,25 @@ def test_invalid_values_are_rejected(field, value):
         parse_event(order(**{field: value}))
 
 
-@pytest.mark.parametrize(
-    "field",
-    ["event_id", "event_ts", "account_id", "trader_id", "instrument_id", "order_id", "side",
-     "price", "quantity", "currency", "exchange", "order_type", "source"],
-)  # fmt: skip
+REQUIRED_ORDER_FIELDS = [
+    "event_id",
+    "schema_version",
+    "event_ts",
+    "source",
+    "account_id",
+    "trader_id",
+    "instrument_id",
+    "order_id",
+    "side",
+    "price",
+    "quantity",
+    "currency",
+    "exchange",
+    "order_type",
+]
+
+
+@pytest.mark.parametrize("field", REQUIRED_ORDER_FIELDS)
 def test_missing_required_field_is_rejected(field):
     record = order()
     del record[field]
@@ -135,6 +149,7 @@ def test_market_price_rejects_crossed_quote():
     base = {
         "event_id": "6f1c2a9e-3b7d-4c51-9a2e-0d8f5b7c1e45",
         "event_type": "MARKET_PRICE",
+        "schema_version": 1,
         "event_ts": "2026-01-15T10:32:04Z",
         "source": "generator-run-0001",
         "instrument_id": "INS-007",
@@ -171,6 +186,7 @@ def test_topic_and_key_routing():
         {
             "event_id": "6f1c2a9e-3b7d-4c51-9a2e-0d8f5b7c1e46",
             "event_type": "ACCOUNT_ACTIVITY",
+            "schema_version": 1,
             "event_ts": "2026-01-15T10:32:04Z",
             "source": "generator-run-0001",
             "account_id": "ACC-000123",

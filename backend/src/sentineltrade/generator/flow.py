@@ -12,6 +12,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 
 from sentineltrade.common.events import (
+    SCHEMA_VERSION,
     AccountActivity,
     ActivityType,
     Event,
@@ -201,6 +202,7 @@ class Simulation:
                 self.engine.events.append(
                     AccountActivity(
                         event_id=self.engine._event_id(),
+                        schema_version=SCHEMA_VERSION,
                         event_ts=self.timestamp(t),
                         source=cfg.source,
                         account_id=account_id,

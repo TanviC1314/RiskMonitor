@@ -20,6 +20,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from sentineltrade.common.events import (
+    SCHEMA_VERSION,
     Event,
     MarketPrice,
     OrderCancel,
@@ -110,6 +111,7 @@ class MarketEngine:
         instrument = self.instruments[order.instrument_id]
         return {
             "event_id": self._event_id(),
+            "schema_version": SCHEMA_VERSION,
             "event_ts": ts,
             "source": self.source,
             "account_id": order.account_id,
@@ -266,6 +268,7 @@ class MarketEngine:
         return self._emit(
             MarketPrice(
                 event_id=self._event_id(),
+                schema_version=SCHEMA_VERSION,
                 event_ts=ts,
                 source=self.source,
                 instrument_id=instrument_id,
