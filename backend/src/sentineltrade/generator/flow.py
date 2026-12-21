@@ -19,7 +19,9 @@ from sentineltrade.common.events import (
     Side,
 )
 from sentineltrade.generator.engine import MarketEngine
+from sentineltrade.generator.labels import LabelBuilder, ScenarioLabel
 from sentineltrade.generator.reference import ReferenceData, generate_reference_data
+from sentineltrade.generator.scenarios import schedule_spoofing
 
 DEFAULT_START = datetime(2026, 1, 15, 9, 0, 0, tzinfo=UTC)
 
@@ -42,6 +44,8 @@ class FlowConfig(BaseModel):
     market_order_share: float = Field(default=0.05, ge=0, le=1)
     quote_interval_seconds: float = Field(default=5.0, gt=0)
     account_activity_per_hour: float = Field(default=2.0, ge=0)
+    spoofing_scenarios: int = Field(default=0, ge=0)
+    spoofing_cycles: int = Field(default=3, ge=1, le=10)
 
     @property
     def source(self) -> str:
@@ -53,6 +57,8 @@ class GenerationResult(BaseModel):
 
     reference: ReferenceData
     events: list[Event]
+    labels: list[ScenarioLabel] = Field(default_factory=list)
+    skipped_scenarios: int = 0
 
 
 Action = Callable[["Simulation", datetime], None]
@@ -72,6 +78,10 @@ class Simulation:
         self.rng = random.Random(f"{config.seed}:flow")
         self._scheduled: list[tuple[float, int, Action]] = []
         self._schedule_seq = 0
+        self.label_builders: list[LabelBuilder] = []
+        self.skipped_scenarios = 0
+        # Orders owned by a scenario script; random normal-flow cancels and modifies skip them.
+        self.protected_orders: set[str] = set()
 
         ref = self.reference
         self._instrument_ids = [i.instrument_id for i in ref.instruments]
@@ -87,6 +97,14 @@ class Simulation:
 
     def timestamp(self, seconds: float) -> datetime:
         return self.config.start + timedelta(milliseconds=round(seconds * 1000))
+
+    @property
+    def instrument_ids(self) -> list[str]:
+        return self._instrument_ids
+
+    def schedule_after(self, ts: datetime, delay_seconds: float, action: Action) -> None:
+        """Run `action` a number of seconds after the given timestamp."""
+        self.schedule((ts - self.config.start).total_seconds() + delay_seconds, action)
 
     def schedule(self, at_seconds: float, action: Action) -> None:
         """Run `action(simulation, timestamp)` at the given simulated time."""
@@ -145,7 +163,7 @@ class Simulation:
 
     def _cancel_or_modify(self, ts: datetime, instrument_id: str, modify: bool) -> bool:
         book = self.engine.books[instrument_id]
-        resting = book.bids + book.asks
+        resting = [o for o in book.bids + book.asks if o.order_id not in self.protected_orders]
         if not resting:
             return False
         order = self.rng.choice(resting)
@@ -208,6 +226,7 @@ class Simulation:
     def run(self) -> GenerationResult:
         cfg = self.config
         self._schedule_quotes(0.0)
+        schedule_spoofing(self, cfg.spoofing_scenarios, cfg.spoofing_cycles)
         t = 0.0
         while True:
             t += self.rng.expovariate(cfg.arrival_rate)
@@ -218,9 +237,14 @@ class Simulation:
         self._run_scheduled(math.inf)  # quotes stop at the end of the window; scenarios may not
         self._account_activity()
         events = sorted(self.engine.events, key=lambda e: e.event_ts)  # stable
-        return GenerationResult(reference=self.reference, events=events)
+        return GenerationResult(
+            reference=self.reference,
+            events=events,
+            labels=[builder.build() for builder in self.label_builders],
+            skipped_scenarios=self.skipped_scenarios,
+        )
 
 
-def generate_normal_flow(config: FlowConfig | None = None) -> GenerationResult:
-    """Generate normal trading activity only (no suspicious scenarios, no data faults)."""
+def generate_events(config: FlowConfig | None = None) -> GenerationResult:
+    """Generate normal trading activity plus any scenarios the config asks for."""
     return Simulation(config or FlowConfig()).run()
