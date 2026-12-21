@@ -1,0 +1,1 @@
+"""Synthetic trading data generation."""
