@@ -9,6 +9,7 @@ description = "Market surveillance platform (portfolio project, synthetic data o
 requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.7,<3",
+    "confluent-kafka>=2.5,<3",
 ]
 
 [project.optional-dependencies]
