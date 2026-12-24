@@ -14,7 +14,7 @@ EVENT_TOPICS: tuple[str, ...] = tuple(sorted(set(TOPIC_BY_EVENT_TYPE.values())))
 
 
 def bootstrap_servers() -> str:
-    return os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
+    return os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092")
 
 
 def producer_config(servers: str | None = None) -> dict:
