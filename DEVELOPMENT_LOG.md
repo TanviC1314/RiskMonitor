@@ -22,7 +22,7 @@ Newest entries first.
 
 **Tests performed**
 
-- 176 unit tests and 5 integration tests pass locally; lint and format checks are clean.
+- 176 unit tests and 5 integration tests pass locally.
 - End-to-end run (seed 7, 300 s, faults enabled): 19,328 records published; 18,901 accepted,
   183 duplicates, 244 rejected. Accepted events equalled the clean events exactly, none stored
   twice, and a second run with the same group read nothing. 356 of 369 injected late events were
@@ -35,6 +35,8 @@ Newest entries first.
   exit before reading. It now counts from partition assignment (failing test written first).
 - Integration tests took over three minutes because `localhost` resolved to IPv6 while Kafka was
   bound to IPv4. Kafka now advertises `127.0.0.1`; the suite took 38 s afterwards.
+- CI failed on lint: the integration test file was committed without re-running ruff. The
+  file was fixed; lint, format check and tests are now run together before committing.
 
 **Next task**
 

@@ -157,7 +157,9 @@ def test_a_restarted_consumer_resumes_from_the_committed_offsets(data, prefix):
 
     assert len(first.accepted) == half
     assert len(second.accepted) == len(deliveries) - half
-    assert not {a.event.event_id for a in first.accepted} & {a.event.event_id for a in second.accepted}
+    assert not {a.event.event_id for a in first.accepted} & {
+        a.event.event_id for a in second.accepted
+    }
 
 
 def test_nothing_is_lost_if_the_consumer_dies_before_committing(data, prefix):
