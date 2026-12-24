@@ -119,8 +119,27 @@ exclusive; duplicates and late arrival are independent.
 | `DUPLICATE` | The same record delivered again within 5 seconds | Ignored by `event_id`, counted |
 | `LATE` | Arrival delayed 30 to 300 seconds (configurable) after event time | Stored, flagged `is_late` |
 
-Bursts are a property of replay speed and will be produced by the Kafka producer in
-Milestone 3, not in the files.
+Bursts are a property of replay speed, not of the files: the producer creates them, for example
+`--speed 5 --burst 60:20:10` sends seconds 60 to 80 of the run ten times faster.
+
+## Ingestion outcomes
+
+Checks run in this order: readable JSON, schema, event type matches topic, references
+(account, instrument, currency and exchange, trader belongs to account), duplicate, lateness.
+
+A rejected record is written to `dead-letter-events`, keyed by source topic:
+
+| Field | Content |
+| --- | --- |
+| `reason` | `MALFORMED`, `SCHEMA_INVALID`, `TOPIC_MISMATCH`, `UNKNOWN_ACCOUNT`, `UNKNOWN_INSTRUMENT`, `INSTRUMENT_MISMATCH`, `TRADER_MISMATCH` |
+| `detail` | Which field or value failed |
+| `source_topic`, `partition`, `offset`, `key` | Where the record came from |
+| `value` | The original record as text |
+| `failed_at` | When it was rejected |
+
+An accepted event is flagged late if it is more than 10 seconds (configurable) older than the
+newest event already seen on the same topic partition. A delayed record with nothing newer
+ahead of it is therefore not flagged.
 
 ## Ground-truth labels
 

@@ -22,7 +22,11 @@ docker compose up -d
 | Service | Address |
 | --- | --- |
 | PostgreSQL | `127.0.0.1:5432` (change `POSTGRES_PORT` if taken) |
-| Kafka | `localhost:9092` |
+| Kafka | `127.0.0.1:9092` |
+
+Use `127.0.0.1` rather than `localhost` for Kafka: the port is bound to IPv4 only, and resolving
+`localhost` to IPv6 first made every new client several seconds slower. The Python services read
+`KAFKA_BOOTSTRAP_SERVERS` from the environment and default to `127.0.0.1:9092`.
 
 `kafka-init` creates the topics and exits. Check with:
 
@@ -45,4 +49,4 @@ Stop with `docker compose down`. Adding `-v` also deletes the stored data.
 | Produce and consume one record inside the container | Passed |
 | Metadata request from the Windows host to `localhost:9092` | Passed |
 | Topics and records survive `docker compose down` and `up` | Passed |
-| Producing and consuming from a host application | Not yet run (Milestone 3) |
+| Producing and consuming from a host application | Passed (integration tests and an end-to-end run) |

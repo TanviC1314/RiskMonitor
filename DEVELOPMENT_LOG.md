@@ -2,6 +2,47 @@
 
 Newest entries first.
 
+## 2026-12-24: Event streaming (Milestone 3)
+
+**Implemented**
+
+- Ingestion pipeline: schema and reference validation, deduplication, lateness, dead letters.
+- Kafka producer replaying generated runs, with configurable speed and bursts.
+- Ingestion consumer with retry and commit-after-handling, plus command line tools.
+- JSON structured logging, integration tests and a CI job that runs them.
+
+**Technical decisions**
+
+- Validation has no Kafka dependency, so each rule is unit-tested directly.
+- At-least-once delivery: offsets are committed only after accepted events are flushed and dead
+  letters acknowledged. A failure stops the consumer rather than skipping records.
+- An event id is remembered only after its event has been stored, so a failed write is retried.
+- `murmur2_random` partitioning, for the same key placement as Java clients such as Spark.
+- Deduplication is in memory until PostgreSQL provides a unique constraint (Milestone 4).
+
+**Tests performed**
+
+- 176 unit tests and 5 integration tests pass locally; lint and format checks are clean.
+- End-to-end run (seed 7, 300 s, faults enabled): 19,328 records published; 18,901 accepted,
+  183 duplicates, 244 rejected. Accepted events equalled the clean events exactly, none stored
+  twice, and a second run with the same group read nothing. 356 of 369 injected late events were
+  flagged and no other event was.
+- Burst replay: a 30 s run at speed 5 took 6.0 s, and 4.22 s with a 10x burst over 10 s.
+
+**Problems encountered and fixes**
+
+- `--idle-exit` counted quiet time from start-up, so a slow group join could make the consumer
+  exit before reading. It now counts from partition assignment (failing test written first).
+- Integration tests took over three minutes because `localhost` resolved to IPv6 while Kafka was
+  bound to IPv4. Kafka now advertises `127.0.0.1`; the suite took 38 s afterwards.
+
+**Next task**
+
+- Milestone 4: PostgreSQL schema and migrations, a database sink, database-enforced
+  idempotency, dead-letter recording, and the first FastAPI endpoints.
+
+**Commits:** `4243b3a`, `882545a`, and the four after them up to `20e6424`
+
 ## 2026-12-21: Synthetic data generator (Milestone 2)
 
 **Implemented**

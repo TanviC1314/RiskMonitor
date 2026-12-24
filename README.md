@@ -11,8 +11,9 @@ SentinelTrade is the project name; the GitHub repository is
 
 ## Project status
 
-**Milestones 1 and 2 are complete: design documents, local infrastructure and a synthetic data
-generator. The pipeline, detection, API and dashboard are not built yet.** Features are listed as
+**Milestones 1 to 3 are complete: design documents, local infrastructure, a synthetic data
+generator, and Kafka publishing and ingestion. Events are not yet persisted to a database, and
+detection, API and dashboard are not built.** Features are listed as
 available only once they are implemented and tested.
 
 | Capability | Status |
@@ -20,7 +21,8 @@ available only once they are implemented and tested.
 | Architecture and design documents | Drafted |
 | PostgreSQL and Kafka via Docker Compose | Verified locally, see [Deployment](docs/DEPLOYMENT.md) |
 | Synthetic event generator | Implemented: normal flow, spoofing scenarios with labels, data faults, CLI |
-| Kafka ingestion, detection, API, dashboard | Planned |
+| Kafka replay producer and ingestion (validation, deduplication, dead letters) | Implemented |
+| PostgreSQL persistence, detection, API, dashboard | Planned |
 | Machine learning, Spark, AI assistant, security, observability | Planned |
 
 ## Problem statement
@@ -99,7 +101,7 @@ Java/Spring Boot is not used: nothing in the design currently needs a second bac
 
 - [x] **M1 Foundation:** repository, documents, structure, Docker configuration
 - [x] **M2 Synthetic data:** reference data, event schemas, order and execution generator, tests
-- [ ] **M3 Event streaming:** topics, producers, consumers, validation, dead letters, tests
+- [x] **M3 Event streaming:** topics, producers, consumers, validation, dead letters, tests
 - [ ] **M4 Database and backend:** schema, migrations, persistence, FastAPI, tests
 - [ ] **M5 Surveillance engine:** rules, risk scoring, explainable alerts
 - [ ] **M6 Machine learning:** features, Isolation Forest, evaluation, false-positive analysis
@@ -129,6 +131,23 @@ py -3.11 -m venv .venv
 ```
 
 Output files and options are described in the [data dictionary](docs/DATA_DICTIONARY.md).
+
+## Run the streaming pipeline
+
+After the setup above, from the repository root (set a password in `.env` first, see
+[Deployment](docs/DEPLOYMENT.md)):
+
+```powershell
+docker compose up -d --wait kafka
+docker compose run --rm kafka-init
+cd backend
+.venv\Scripts\python -m sentineltrade.generator --seed 7 --duration 300 --spoofing 3 --duplicate-rate 0.01 --missing-field-rate 0.005 --out ..\data\demo
+.venv\Scripts\python -m sentineltrade.generator.replay ..\data\demo\events.jsonl
+.venv\Scripts\python -m sentineltrade.ingestion --reference ..\data\demo\reference.json --out ..\data\demo\accepted.jsonl --idle-exit 5
+```
+
+The last command prints how many records were accepted, rejected (by reason), late and
+duplicated.
 
 ## Repository layout
 

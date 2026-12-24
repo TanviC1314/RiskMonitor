@@ -88,8 +88,13 @@ data for the instruments it owns.
 **Alert publication.** An alert and an outbox row are written in one transaction. A publisher
 sends outbox rows to `surveillance-alerts`, so the database and topic cannot silently diverge.
 
-**Late events.** Detection allows a configurable lateness. Events later than that are still
-stored, flagged `is_late`, and counted in data quality reporting.
+**Late events.** A configurable lateness is allowed per topic partition. Events later than that
+are still processed, flagged `is_late`, and counted.
+
+**Current state (Milestone 3).** Ingestion deduplicates in memory and can write accepted events
+to a JSONL file. Persistence, the outbox and database-enforced idempotency arrive in Milestone 4.
+Until then a restart forgets seen event IDs, and a crash between storing a batch and committing
+its offsets can write those events twice.
 
 ## 4. Database model
 
