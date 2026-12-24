@@ -27,5 +27,30 @@ jobs:
         run: ruff check .
       - name: Format check
         run: ruff format --check .
-      - name: Test
+      - name: Unit tests
         run: pytest
+
+  integration:
+    runs-on: ubuntu-latest
+    env:
+      # Required by the Compose file; PostgreSQL is not started by this job.
+      POSTGRES_PASSWORD: ci-only-not-a-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Start Kafka and create topics
+        run: |
+          docker compose up -d --wait kafka
+          docker compose run --rm kafka-init
+      - name: Install
+        run: pip install -e "./backend[dev]"
+      - name: Integration tests
+        run: pytest -m integration
+        working-directory: backend
+      - name: Broker log
+        if: failure()
+        run: docker compose logs --tail 100 kafka
