@@ -10,21 +10,30 @@ requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.7,<3",
     "confluent-kafka>=2.5,<3",
+    "sqlalchemy>=2.0,<3",
+    "alembic>=1.13,<2",
+    "psycopg[binary]>=3.2,<4",
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.30,<1",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8",
+    "httpx>=0.27,<1",
     "ruff>=0.6",
 ]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"sentineltrade.db.migrations" = ["script.py.mako"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers", "-m", "not integration"]
-markers = ["integration: needs a running Kafka broker (run with -m integration)"]
+markers = ["integration: needs running Kafka and PostgreSQL (run with -m integration)"]
 
 [tool.ruff]
 line-length = 100
