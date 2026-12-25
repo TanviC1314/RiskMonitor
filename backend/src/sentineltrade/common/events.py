@@ -92,7 +92,10 @@ class _EventBase(BaseModel):
     @field_validator("event_ts")
     @classmethod
     def _to_utc(cls, value: datetime) -> datetime:
-        return value.astimezone(UTC)
+        try:
+            return value.astimezone(UTC)
+        except OverflowError as error:  # e.g. year 1 with a positive offset
+            raise ValueError("timestamp cannot be represented in UTC") from error
 
 
 class _OrderFields(_EventBase):
@@ -160,7 +163,10 @@ class Announcement(_EventBase):
     event_type: Literal[EventType.ANNOUNCEMENT] = EventType.ANNOUNCEMENT
     instrument_id: Identifier
     announcement_type: AnnouncementType
-    headline: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    # Control characters are refused: PostgreSQL cannot store NUL, and none belong in a headline.
+    headline: Annotated[
+        str, StringConstraints(min_length=1, max_length=200, pattern=r"^[^\x00-\x1f\x7f]*$")
+    ]
     materiality: Materiality
 
 

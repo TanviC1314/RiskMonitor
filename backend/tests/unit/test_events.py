@@ -196,3 +196,28 @@ def test_topic_and_key_routing():
     assert isinstance(activity, AccountActivity)
     assert topic_for(activity) == "account-events"
     assert partition_key(activity) == "ACC-000123"
+
+
+@pytest.mark.parametrize("stamp", ["0001-01-01T00:00:00+01:00", "9999-12-31T23:59:59-01:00"])
+def test_timestamp_that_cannot_be_converted_to_utc_is_a_validation_error(stamp):
+    # must not escape as OverflowError: the consumer only handles validation errors
+    with pytest.raises(ValidationError):
+        parse_event(order(event_ts=stamp))
+
+
+@pytest.mark.parametrize("headline", ["bad\u0000byte", "line\nbreak", "bell\u0007", ""])
+def test_headline_with_control_characters_is_rejected(headline):
+    record = {
+        "event_id": "6f1c2a9e-3b7d-4c51-9a2e-0d8f5b7c1e47",
+        "event_type": "ANNOUNCEMENT",
+        "schema_version": 1,
+        "event_ts": "2026-01-15T10:32:04Z",
+        "source": "generator-run-0001",
+        "instrument_id": "INS-007",
+        "announcement_type": "EARNINGS",
+        "headline": headline,
+        "materiality": "HIGH",
+    }
+    with pytest.raises(ValidationError):
+        parse_event(record)
+    assert parse_event({**record, "headline": "Résultats: up 4% (simulated)"})
