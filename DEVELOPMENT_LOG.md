@@ -2,6 +2,48 @@
 
 Newest entries first.
 
+## 2026-12-25: Database and API (Milestone 4)
+
+**Implemented**
+
+- PostgreSQL schema with lineage columns and indexes, an Alembic migration, and reference loading.
+- A database sink for ingestion (`--database`) and dead-letter records.
+- A read-only FastAPI service: events, accounts, instruments, data quality, health.
+
+**Technical decisions**
+
+- One table each for trading, market and account events, with real columns for what is queried
+  and the validated event as JSONB.
+- Idempotency is enforced by primary keys, not application memory. Counters are updated in the
+  same transaction as the rows.
+- Keyset pagination, so pages stay stable while events arrive.
+- Loading reference data that conflicts with what is stored fails instead of overwriting it.
+
+**Tests performed**
+
+- 205 unit tests and 20 integration tests pass locally; lint and format checks pass.
+- Generator output (seed 7, 300 s, with faults; 19,328 records) through Kafka into PostgreSQL:
+  18,901 events stored (18,294 trading, 599 market, 8 account) and 244 dead letters. A second
+  consumer group re-read every topic and stored nothing new.
+- The API was started against that data and queried by hand.
+
+**Problems encountered and fixes**
+
+- A timestamp such as year 1 with a positive offset raised `OverflowError` past validation, which
+  would have crashed ingestion on every restart. A bug from Milestone 3; now rejected.
+- A NUL character in a headline or rejected record could not be stored in PostgreSQL. Headlines
+  with control characters are rejected; NUL is replaced in stored dead letters.
+- Port 5432 was held by another project's database. The default is now 55432.
+
+**Known limitations**
+
+- The API has no authentication, masking or rate limiting yet.
+- `event_id` is unique within each event table, not across the three.
+
+**Next task:** Milestone 5: the spoofing rule, alerts and their API.
+
+**Commits:** `228b8d5`, `274b4a6`, `dce04b1`, `108342c`
+
 ## 2026-12-24: Event streaming (Milestone 3)
 
 **Implemented**

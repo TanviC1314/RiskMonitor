@@ -21,8 +21,11 @@ docker compose up -d
 
 | Service | Address |
 | --- | --- |
-| PostgreSQL | `127.0.0.1:5432` (change `POSTGRES_PORT` if taken) |
+| PostgreSQL | `127.0.0.1:55432` (change `POSTGRES_PORT` if taken) |
 | Kafka | `127.0.0.1:9092` |
+
+PostgreSQL is published on 55432 because 5432 is often taken by another installation. A `.env`
+copied from an older `.env.example` may still say 5432.
 
 Use `127.0.0.1` rather than `localhost` for Kafka: the port is bound to IPv4 only, and resolving
 `localhost` to IPv6 first made every new client several seconds slower. The Python services read
@@ -33,6 +36,20 @@ Use `127.0.0.1` rather than `localhost` for Kafka: the port is bound to IPv4 onl
 ```powershell
 docker compose logs kafka-init
 ```
+
+## Database
+
+The Python services read `DATABASE_URL`, or `POSTGRES_PASSWORD` with the optional
+`POSTGRES_USER`, `POSTGRES_HOST`, `POSTGRES_PORT` and `POSTGRES_DB`. They do not read `.env`, so
+set these in the shell. Create or update the tables from `backend/`:
+
+```powershell
+.venv\Scripts\python -m sentineltrade.db upgrade
+```
+
+`python -m sentineltrade.ingestion --database` loads the run's reference data itself. PostgreSQL
+applies the password only when its volume is first created; changing it in `.env` later has no
+effect on an existing volume.
 
 Stop with `docker compose down`. Adding `-v` also deletes the stored data.
 
@@ -50,3 +67,4 @@ Stop with `docker compose down`. Adding `-v` also deletes the stored data.
 | Metadata request from the Windows host to `localhost:9092` | Passed |
 | Topics and records survive `docker compose down` and `up` | Passed |
 | Producing and consuming from a host application | Passed (integration tests and an end-to-end run) |
+| Migrations, then Kafka to PostgreSQL to API on the host | Passed |

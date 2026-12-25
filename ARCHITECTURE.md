@@ -91,12 +91,17 @@ sends outbox rows to `surveillance-alerts`, so the database and topic cannot sil
 **Late events.** A configurable lateness is allowed per topic partition. Events later than that
 are still processed, flagged `is_late`, and counted.
 
-**Current state (Milestone 3).** Ingestion deduplicates in memory and can write accepted events
-to a JSONL file. Persistence, the outbox and database-enforced idempotency arrive in Milestone 4.
-Until then a restart forgets seen event IDs, and a crash between storing a batch and committing
-its offsets can write those events twice.
+**Current state (Milestone 4).** Ingestion writes each batch and its run counters in one
+transaction. `event_id` is the primary key of each event table and inserts skip existing rows, so
+redelivery after a crash stores nothing twice. Rejected records are kept once per topic,
+partition, offset and content. The alert outbox arrives with alerts in Milestone 5. The lateness
+watermark is still held in memory and starts again after a restart.
 
 ## 4. Database model
+
+Built so far: `account`, `trader`, `instrument`, `ingestion_run`, `trading_event`,
+`market_event`, `account_event` and `dead_letter_event`. The rest of the diagram is planned;
+account groups are currently a `group_id` column on `account`.
 
 ```mermaid
 erDiagram
@@ -164,7 +169,7 @@ erDiagram
 ```
 
 Supporting tables: `dead_letter_event`, `data_quality_issue`, `processing_job`, `outbox`,
-`feature_snapshot` and `role`.
+`feature_snapshot` and `role`. Of these only `dead_letter_event` exists.
 
 Planned indexes: `trading_event (instrument_id, event_ts)`, `(account_id, event_ts)`,
 `(order_id)`; `alert (severity, detected_at)`, `(account_id, detected_at)`. Indexes are checked

@@ -148,3 +148,26 @@ scenario ID, category, the subject accounts (not their counterparties), instrume
 every order the scenario entered, and the events its script produced. So far only spoofing is
 implemented; layering, wash trading, unusual activity and pre-announcement scenarios follow in
 Milestone 5, together with the detectors.
+
+## Database tables
+
+Defined in `backend/src/sentineltrade/db/schema.py` and created by Alembic migrations.
+
+| Table | Key | Content |
+| --- | --- | --- |
+| `account`, `trader`, `instrument` | their IDs | Reference data of one generator run |
+| `trading_event` | `event_id` | Orders, modifications, cancellations, executions |
+| `market_event` | `event_id` | Price updates and announcements |
+| `account_event` | `event_id` | Account activity |
+| `dead_letter_event` | `id`; unique by topic, partition, offset and content hash | Rejected records and why |
+| `ingestion_run` | `run_id` | One row per consumer process: code version and counters |
+
+Every event table also holds its lineage: `source`, `schema_version`, `event_ts`,
+`ingested_at`, `ingestion_run_id`, `kafka_topic`, `kafka_partition`, `kafka_offset`, `is_late`,
+and `payload` (the event as validated, as JSON). Money is `NUMERIC(24,6)`.
+
+In `ingestion_run`, `accepted` counts events newly stored. `duplicates` also counts records
+skipped because they were already stored, so re-reading a topic raises it.
+
+In `dead_letter_event`, NUL characters in the original record are replaced with U+FFFD because
+PostgreSQL text cannot hold them.

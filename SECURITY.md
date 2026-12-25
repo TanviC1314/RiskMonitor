@@ -1,7 +1,17 @@
 # Security
 
-Status: **planned controls.** Authentication and authorisation are not implemented yet, so the
-project must only be run locally. Service ports are bound to `127.0.0.1`.
+Status: **authentication and authorisation are not implemented**, so the project must only be run
+locally. Service ports are bound to `127.0.0.1`, and the API refuses to listen on any address
+other than loopback.
+
+## In place
+
+- Strict schema validation of every ingested record.
+- API parameters validated against the same rules as stored identifiers; cursors are parsed
+  strictly.
+- Parameterised queries only.
+- Errors carry no submitted values, SQL or stack traces; SQL parameters are kept out of logs.
+- The API is read-only.
 
 ## Roles
 

@@ -1,6 +1,8 @@
 # Threat model
 
-Status: **initial draft** based on the proposed design. Mitigations are not yet implemented.
+Status: **initial draft** based on the proposed design. Schema validation, source lineage,
+pagination limits and the input handling listed in [SECURITY.md](../SECURITY.md) are implemented;
+authentication, authorisation, audit, masking and rate limiting are not.
 
 ## Assets
 

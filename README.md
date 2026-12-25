@@ -11,10 +11,10 @@ SentinelTrade is the project name; the GitHub repository is
 
 ## Project status
 
-**Milestones 1 to 3 are complete: design documents, local infrastructure, a synthetic data
-generator, and Kafka publishing and ingestion. Events are not yet persisted to a database, and
-detection, API and dashboard are not built.** Features are listed as
-available only once they are implemented and tested.
+**Milestones 1 to 4 are complete: design documents, local infrastructure, a synthetic data
+generator, Kafka publishing and ingestion, PostgreSQL persistence and a read-only API. Detection
+and the dashboard are not built.** Features are listed as available only once they are
+implemented and tested.
 
 | Capability | Status |
 | --- | --- |
@@ -22,7 +22,9 @@ available only once they are implemented and tested.
 | PostgreSQL and Kafka via Docker Compose | Verified locally, see [Deployment](docs/DEPLOYMENT.md) |
 | Synthetic event generator | Implemented: normal flow, spoofing scenarios with labels, data faults, CLI |
 | Kafka replay producer and ingestion (validation, deduplication, dead letters) | Implemented |
-| PostgreSQL persistence, detection, API, dashboard | Planned |
+| PostgreSQL schema, migrations, idempotent persistence, dead-letter records | Implemented |
+| Read-only API: events with lineage, accounts, instruments, data quality | Implemented, not yet authenticated |
+| Detection, alerts, dashboard | Planned |
 | Machine learning, Spark, AI assistant, security, observability | Planned |
 
 ## Problem statement
@@ -102,7 +104,7 @@ Java/Spring Boot is not used: nothing in the design currently needs a second bac
 - [x] **M1 Foundation:** repository, documents, structure, Docker configuration
 - [x] **M2 Synthetic data:** reference data, event schemas, order and execution generator, tests
 - [x] **M3 Event streaming:** topics, producers, consumers, validation, dead letters, tests
-- [ ] **M4 Database and backend:** schema, migrations, persistence, FastAPI, tests
+- [x] **M4 Database and backend:** schema, migrations, persistence, FastAPI, tests
 - [ ] **M5 Surveillance engine:** rules, risk scoring, explainable alerts
 - [ ] **M6 Machine learning:** features, Isolation Forest, evaluation, false-positive analysis
 - [ ] **M7 Frontend:** overview, live surveillance, investigation, cases, data quality, admin
@@ -132,22 +134,29 @@ py -3.11 -m venv .venv
 
 Output files and options are described in the [data dictionary](docs/DATA_DICTIONARY.md).
 
-## Run the streaming pipeline
+## Run the pipeline and API
 
-After the setup above, from the repository root (set a password in `.env` first, see
-[Deployment](docs/DEPLOYMENT.md)):
+After the setup above, copy `.env.example` to `.env` and set a password there for Docker Compose.
+The Python services do not read `.env`, so set the same password in your shell too. From the
+repository root:
 
 ```powershell
-docker compose up -d --wait kafka
+$env:POSTGRES_PASSWORD = "<the password in .env>"
+docker compose up -d --wait postgres kafka
 docker compose run --rm kafka-init
 cd backend
+.venv\Scripts\python -m sentineltrade.db upgrade
 .venv\Scripts\python -m sentineltrade.generator --seed 7 --duration 300 --spoofing 3 --duplicate-rate 0.01 --missing-field-rate 0.005 --out ..\data\demo
 .venv\Scripts\python -m sentineltrade.generator.replay ..\data\demo\events.jsonl
-.venv\Scripts\python -m sentineltrade.ingestion --reference ..\data\demo\reference.json --out ..\data\demo\accepted.jsonl --idle-exit 5
+.venv\Scripts\python -m sentineltrade.ingestion --reference ..\data\demo\reference.json --database --idle-exit 5
+.venv\Scripts\python -m sentineltrade.api
 ```
 
-The last command prints how many records were accepted, rejected (by reason), late and
-duplicated.
+The ingestion command prints how many records were accepted, rejected (by reason), late and
+duplicated. The last command serves the API; open <http://127.0.0.1:8000/docs>.
+
+A database holds the reference data of one generator run. Loading a run made with a different
+seed or size is refused; start with an empty database (`docker compose down -v`) instead.
 
 ## Repository layout
 
@@ -177,7 +186,7 @@ Folders for Spark jobs, machine learning and the AI assistant are added when wor
 | [Security](SECURITY.md) | Security model and reporting |
 | [Development log](DEVELOPMENT_LOG.md) | What was built, decided and tested |
 | [Data dictionary](docs/DATA_DICTIONARY.md) | Event schemas and reference data |
-| [API documentation](docs/API_DOCUMENTATION.md) | Endpoint design |
+| [API documentation](docs/API_DOCUMENTATION.md) | Endpoints and examples |
 | [Detection rules](docs/DETECTION_RULES.md) | Detection and evaluation methodology |
 | [Threat model](docs/THREAT_MODEL.md) | Threats and mitigations |
 | [Testing](docs/TESTING.md) | Test strategy |
