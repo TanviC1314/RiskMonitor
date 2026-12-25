@@ -13,7 +13,7 @@ from sentineltrade.ingestion.consumer import (
     with_retry,
 )
 from sentineltrade.ingestion.pipeline import IngestionPipeline
-from sentineltrade.ingestion.sinks import TransientError
+from sentineltrade.ingestion.sinks import NullSink, TransientError
 
 
 @pytest.fixture(scope="module")
@@ -86,9 +86,10 @@ class FakeProducer:
         return 0
 
 
-class FakeSink:
+class FakeSink(NullSink):
     def __init__(self, log, accept_failures=0, flush_failures=0):
         self.log, self.events = log, []
+        self.rejected, self.duplicates = [], []
         self.accept_failures, self.flush_failures = accept_failures, flush_failures
 
     def accept(self, accepted):
@@ -97,6 +98,12 @@ class FakeSink:
             raise TransientError("connection dropped")
         self.events.append(accepted.event)
         self.log.entries.append("store")
+
+    def reject(self, rejected, failed_at):
+        self.rejected.append(rejected)
+
+    def duplicate(self, duplicate):
+        self.duplicates.append(duplicate)
 
     def flush(self):
         if self.flush_failures:
@@ -141,6 +148,14 @@ def test_stats_count_each_outcome(data):
     assert service.stats["duplicate"] == 1
     assert service.stats["rejected"] == 1
     assert service.stats["rejected.MALFORMED"] == 1
+
+
+def test_the_sink_is_told_about_rejections_and_duplicates(data):
+    batch = [order_message(data, 0), order_message(data, 0), Message(b"junk", offset=5)]
+    service, _, sink, _ = make_service(data, [batch])
+    service.run_once()
+    assert [r.record.offset for r in sink.rejected] == [5]
+    assert len(sink.duplicates) == 1
 
 
 def test_dead_letter_goes_to_the_prefixed_topic_keyed_by_source_topic(data):

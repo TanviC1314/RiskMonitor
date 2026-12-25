@@ -34,4 +34,5 @@ def database_url() -> URL:
 
 
 def make_engine(url: URL | str | None = None) -> Engine:
-    return create_engine(url or database_url(), pool_pre_ping=True)
+    # hide_parameters keeps event data out of error messages and therefore out of logs
+    return create_engine(url or database_url(), pool_pre_ping=True, hide_parameters=True)

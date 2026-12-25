@@ -2,8 +2,8 @@
 
 This module has no Kafka or database dependency, so every rule is unit-testable.
 
-Deduplication state is held in memory and is therefore lost on restart. Once events are stored
-in PostgreSQL (Milestone 4) a unique constraint on `event_id` becomes the authority.
+Deduplication state is held in memory and is therefore lost on restart. When events are stored in
+PostgreSQL, the primary key on `event_id` is the authority.
 """
 
 from __future__ import annotations

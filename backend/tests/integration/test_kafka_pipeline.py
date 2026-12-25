@@ -14,6 +14,7 @@ import uuid
 import pytest
 from confluent_kafka import Consumer, Producer
 from confluent_kafka.admin import AdminClient, NewTopic
+from sqlalchemy import select
 
 from sentineltrade.common.kafka import (
     DEAD_LETTER_TOPIC,
@@ -22,11 +23,15 @@ from sentineltrade.common.kafka import (
     consumer_config,
     producer_config,
 )
+from sentineltrade.db.reference import load_reference
+from sentineltrade.db.schema import account_event, dead_letter_event, market_event, trading_event
 from sentineltrade.generator.faults import FaultConfig, FaultType, apply_faults
 from sentineltrade.generator.flow import FlowConfig, generate_events
 from sentineltrade.generator.replay import replay
 from sentineltrade.ingestion.consumer import IngestionService
 from sentineltrade.ingestion.pipeline import DeadLetter, IngestionPipeline
+from sentineltrade.ingestion.postgres import PostgresSink
+from sentineltrade.ingestion.sinks import NullSink
 
 pytestmark = pytest.mark.integration
 
@@ -61,7 +66,7 @@ def data():
     return generate_events(FlowConfig(seed=51, duration_seconds=60, spoofing_scenarios=0))
 
 
-class ListSink:
+class ListSink(NullSink):
     def __init__(self, fail_on_flush=False):
         self.accepted = []
         self.fail_on_flush = fail_on_flush
@@ -197,3 +202,38 @@ def test_the_compose_topics_match_the_design(admin):
         assert name in topics, f"{name} missing; run the kafka-init service"
         assert len(topics[name].partitions) == partitions
     assert "surveillance-alerts" in topics
+
+
+class CrashAfterStoring(PostgresSink):
+    """Commits the batch to the database, then dies before the Kafka offsets are committed."""
+
+    def flush(self):
+        super().flush()
+        raise RuntimeError("simulated crash before the offset commit")
+
+
+def test_redelivered_records_are_not_stored_twice_in_postgresql(data, prefix, engine):
+    stream = apply_faults(data.events, FaultConfig(seed=3, invalid_value_rate=0.05))
+    group = f"{prefix}group"
+    load_reference(engine, data.reference)
+    publish(stream.deliveries, prefix)
+
+    with pytest.raises(RuntimeError, match="simulated crash"):
+        ingest(data, prefix, group, CrashAfterStoring(engine, group))
+    second = PostgresSink(engine, group)
+    stats = ingest(data, prefix, group, second)
+
+    with engine.connect() as connection:
+        stored = [
+            str(event_id)
+            for table in (trading_event, market_event, account_event)
+            for event_id in connection.scalars(select(table.c.event_id))
+        ]
+        letters = connection.execute(select(dead_letter_event)).all()
+    assert second.already_stored > 0, "the crash should have caused a redelivery"
+    assert len(stored) == len(set(stored))
+    assert set(stored) == {str(e.event_id) for e in data.events} - {
+        f.event_id for f in stream.faults
+    }
+    assert len(letters) == len(stream.faults)
+    assert stats["rejected"] <= len(stream.faults)

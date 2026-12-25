@@ -1,13 +1,14 @@
-"""Where accepted events go. PostgreSQL arrives in Milestone 4 as another sink."""
+"""Where the outcomes of ingestion go. The PostgreSQL sink is in `ingestion.postgres`."""
 
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Protocol
 
 from sentineltrade.common.events import serialize_event
-from sentineltrade.ingestion.pipeline import Accepted
+from sentineltrade.ingestion.pipeline import Accepted, Duplicate, Rejected
 
 
 class TransientError(Exception):
@@ -17,21 +18,31 @@ class TransientError(Exception):
 class Sink(Protocol):
     def accept(self, accepted: Accepted) -> None: ...
 
+    def reject(self, rejected: Rejected, failed_at: datetime) -> None: ...
+
+    def duplicate(self, duplicate: Duplicate) -> None: ...
+
     def flush(self) -> None:
         """Make everything accepted so far durable. Offsets are committed only afterwards."""
 
 
 class NullSink:
-    """Validate and count only."""
+    """Validate and count only. Other sinks build on it and override what they store."""
 
     def accept(self, accepted: Accepted) -> None:
+        pass
+
+    def reject(self, rejected: Rejected, failed_at: datetime) -> None:
+        pass
+
+    def duplicate(self, duplicate: Duplicate) -> None:
         pass
 
     def flush(self) -> None:
         pass
 
 
-class JsonlSink:
+class JsonlSink(NullSink):
     """Append accepted events to a file, with their ingestion lineage."""
 
     def __init__(self, path: Path) -> None:

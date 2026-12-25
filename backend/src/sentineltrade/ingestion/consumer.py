@@ -1,5 +1,7 @@
 """Consumes event topics, stores accepted events and dead-letters rejected ones.
 
+The sink is told about every outcome, so a database sink can record dead letters and counts.
+
 Delivery is at-least-once. Offsets are committed only after the sink and the dead-letter
 producer have both confirmed the batch, so a crash causes redelivery, never loss.
 """
@@ -147,10 +149,12 @@ class IngestionService:
             self.stats["rejected"] += 1
             self.stats[f"rejected.{outcome.reason}"] += 1
         else:
+            self.sink.duplicate(outcome)
             self.stats["duplicate"] += 1
 
     def _dead_letter(self, rejected: Rejected) -> None:
         letter = DeadLetter.from_rejected(rejected, datetime.now(UTC))
+        self.sink.reject(rejected, letter.failed_at)
 
         def on_delivery(error, _message) -> None:
             if error is not None:
