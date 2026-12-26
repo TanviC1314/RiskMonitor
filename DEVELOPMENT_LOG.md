@@ -2,6 +2,43 @@
 
 Newest entries first.
 
+## 2026-12-26: Spoofing detection and alerts (Milestone 5, first part)
+
+**Implemented**
+
+- Spoofing rule with per-instrument thresholds; risk score with a stored breakdown.
+- Alert and evidence tables, a detection service on the trade topics, and alert endpoints.
+- An evaluation command for the metrics defined before the rule was written.
+
+**Technical decisions**
+
+- The detector accepts events in any order; the service judges a window only when all three trade
+  topics have passed it.
+- Offsets are committed behind the watermark, so a restart rebuilds detector state.
+- One alert per qualifying order. Grouping alerts belongs to case management.
+- Alert ids are derived from the order, so replays add nothing.
+
+**Tests performed**
+
+- 244 unit tests and 25 integration tests pass locally; lint and format checks pass.
+- Through real Kafka, the service raised the same alerts and scores as processing all events at
+  once, and a second consumer group added none.
+- `python -m sentineltrade.detection` on a fresh run (seed 7, 300 s): 8 alerts; two of the three
+  scripted scenarios found, two alerts on ordinary flow.
+- Evaluation on seeds 1000 to 1019: precision 0.74, recall 0.94, F1 0.83. See
+  `docs/DETECTION_RULES.md`.
+
+**Known limitations**
+
+- Large orders that are more than 10% filled are missed.
+- Detector state is in memory; a very late event does not revise a judged window.
+- Alerts are not yet published to `surveillance-alerts`.
+- Detection latency has not been measured.
+
+**Next task:** the React alert dashboard, which completes the first end-to-end version.
+
+**Commits:** `b04f7cd`, `15faed5`, `e21c3ec`, `7a9d0d0`, `1091ffc`, and this entry's commit.
+
 ## 2026-12-25: Database and API (Milestone 4)
 
 **Implemented**

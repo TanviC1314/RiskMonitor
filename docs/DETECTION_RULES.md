@@ -17,8 +17,8 @@ activity, such as market making, can resemble these patterns.
 | Cancellation ratio | Cancelled-to-submitted ratio over a window, with a minimum sample size | ratio >= 0.9, at least 20 orders |
 | Pre-announcement | Account activity before an announcement that departs from its own baseline | lookback 2 h |
 
-Price movement around a spoofing or layering candidate is recorded as supporting evidence. It
-does not show that the orders caused the movement.
+Recording price movement around a spoofing or layering candidate as supporting evidence is
+planned, not built. It would not show that the orders caused the movement.
 
 A rule needing a baseline does not fire until a minimum history exists.
 
@@ -88,9 +88,35 @@ Defined before measuring, so results cannot be shaped afterwards.
 | Precision | Alerts that are true positives / all alerts |
 | Recall | Labelled scenarios with at least one matching alert / all labelled scenarios |
 | F1 | Harmonic mean of precision and recall |
-| False-positive rate | Benign account-instrument-windows that raised an alert / all benign ones |
+| False-positive rate | Benign account-instrument-minutes that raised an alert / all benign minutes in which the account entered an order |
 | Coverage | Recall reported separately per scenario category |
 | Latency | Time from ingestion to alert persisted, reported as p50 and p95 |
 
-No results are reported yet. Results on synthetic data say nothing about real-market
-performance, because the same project defines both the patterns and the detectors.
+## Results: spoofing rule
+
+20 generated runs of 900 s each, 4 scripted spoofing scenarios per run, seeds 1000 to 1019, which
+were not used during development. Thresholds are the design values above, not tuned.
+
+```powershell
+cd backend
+.venv\Scripts\python -m sentineltrade.detection.evaluate
+```
+
+| Measure | Result |
+| --- | --- |
+| Scenarios found | 75 of 80 (recall 0.94) |
+| Alerts that match a scenario | 178 of 239 (precision 0.74) |
+| F1 | 0.83 |
+| False-positive rate | 60 of 80,753 benign account-instrument-minutes (0.07%) |
+| Latency | Not measured |
+
+**Why scenarios were missed.** Across the 5 missed scenarios, 13 cycles had more than 10% of the
+large order filled by ordinary flow, and 2 came before there was a size baseline. A large order
+placed at the best price often trades, so the unfilled condition is this rule's main blind spot.
+
+**The false alerts** are ordinary simulated orders that happen to be large, are cancelled quickly
+and coincide with the account trading the other way.
+
+These results say nothing about real-market performance: the same project defines both the
+patterns and the detector, and the scripted pattern is a simple one. Severity bands and score
+weights have not been evaluated.

@@ -161,6 +161,8 @@ Defined in `backend/src/sentineltrade/db/schema.py` and created by Alembic migra
 | `account_event` | `event_id` | Account activity |
 | `dead_letter_event` | `id`; unique by topic, partition, offset and content hash | Rejected records and why |
 | `ingestion_run` | `run_id` | One row per consumer process: code version and counters |
+| `alert` | `alert_id`; unique `dedup_key` | Category, account, instrument, times, score, severity, breakdown, rule parameters, explanation |
+| `alert_evidence` | `alert_id`, `event_id` | A copy of each event behind an alert, with its role |
 
 Every event table also holds its lineage: `source`, `schema_version`, `event_ts`,
 `ingested_at`, `ingestion_run_id`, `kafka_topic`, `kafka_partition`, `kafka_offset`, `is_late`,

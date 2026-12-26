@@ -11,10 +11,9 @@ SentinelTrade is the project name; the GitHub repository is
 
 ## Project status
 
-**Milestones 1 to 4 are complete: design documents, local infrastructure, a synthetic data
-generator, Kafka publishing and ingestion, PostgreSQL persistence and a read-only API. Detection
-and the dashboard are not built.** Features are listed as available only once they are
-implemented and tested.
+**Milestones 1 to 4 are complete, and Milestone 5 has started: a spoofing rule raises scored,
+explainable alerts that the API serves. The other rules and the dashboard are not built.**
+Features are listed as available only once they are implemented and tested.
 
 | Capability | Status |
 | --- | --- |
@@ -23,8 +22,9 @@ implemented and tested.
 | Synthetic event generator | Implemented: normal flow, spoofing scenarios with labels, data faults, CLI |
 | Kafka replay producer and ingestion (validation, deduplication, dead letters) | Implemented |
 | PostgreSQL schema, migrations, idempotent persistence, dead-letter records | Implemented |
-| Read-only API: events with lineage, accounts, instruments, data quality | Implemented, not yet authenticated |
-| Detection, alerts, dashboard | Planned |
+| Read-only API: alerts, events with lineage, accounts, instruments, data quality | Implemented, not yet authenticated |
+| Spoofing rule, risk scoring, alerts with evidence, detection service | Implemented, [evaluated on synthetic data](docs/DETECTION_RULES.md#results-spoofing-rule) |
+| Layering, wash trading, unusual activity, pre-announcement rules; dashboard | Planned |
 | Machine learning, Spark, AI assistant, security, observability | Planned |
 
 ## Problem statement
@@ -105,7 +105,7 @@ Java/Spring Boot is not used: nothing in the design currently needs a second bac
 - [x] **M2 Synthetic data:** reference data, event schemas, order and execution generator, tests
 - [x] **M3 Event streaming:** topics, producers, consumers, validation, dead letters, tests
 - [x] **M4 Database and backend:** schema, migrations, persistence, FastAPI, tests
-- [ ] **M5 Surveillance engine:** rules, risk scoring, explainable alerts
+- [ ] **M5 Surveillance engine:** rules, risk scoring, explainable alerts (spoofing done)
 - [ ] **M6 Machine learning:** features, Isolation Forest, evaluation, false-positive analysis
 - [ ] **M7 Frontend:** overview, live surveillance, investigation, cases, data quality, admin
 - [ ] **M8 AI:** RAG, MCP tools, grounded investigation assistant
@@ -149,11 +149,13 @@ cd backend
 .venv\Scripts\python -m sentineltrade.generator --seed 7 --duration 300 --spoofing 3 --duplicate-rate 0.01 --missing-field-rate 0.005 --out ..\data\demo
 .venv\Scripts\python -m sentineltrade.generator.replay ..\data\demo\events.jsonl
 .venv\Scripts\python -m sentineltrade.ingestion --reference ..\data\demo\reference.json --database --idle-exit 5
+.venv\Scripts\python -m sentineltrade.detection --reference ..\data\demo\reference.json --idle-exit 5
 .venv\Scripts\python -m sentineltrade.api
 ```
 
 The ingestion command prints how many records were accepted, rejected (by reason), late and
-duplicated. The last command serves the API; open <http://127.0.0.1:8000/docs>.
+duplicated. The detection command reads the same topics and raises alerts. The last command serves
+the API; open <http://127.0.0.1:8000/docs> and try `GET /api/v1/alerts`.
 
 A database holds the reference data of one generator run. Loading a run made with a different
 seed or size is refused; start with an empty database (`docker compose down -v`) instead.

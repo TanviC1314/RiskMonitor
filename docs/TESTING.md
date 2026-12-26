@@ -1,8 +1,9 @@
 # Testing
 
-Status: **unit tests (205) cover schemas, generator, validation, producer, consumer, database
-settings and API request handling; integration tests (20) run against real Kafka and PostgreSQL.**
-ML, end-to-end and benchmark levels below are planned.
+Status: **unit tests (244) cover schemas, generator, validation, producer, consumer, database
+settings, API request handling, the spoofing rule, scoring, the detection service and the metric
+definitions; integration tests (25) run against real Kafka and PostgreSQL.** ML, end-to-end and
+benchmark levels below are planned.
 
 Run the current suite from `backend/`:
 
