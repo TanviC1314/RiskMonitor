@@ -24,7 +24,17 @@ from sentineltrade.common.kafka import (
     producer_config,
 )
 from sentineltrade.db.reference import load_reference
-from sentineltrade.db.schema import account_event, dead_letter_event, market_event, trading_event
+from sentineltrade.db.schema import (
+    account_event,
+    alert,
+    dead_letter_event,
+    market_event,
+    trading_event,
+)
+from sentineltrade.detection.alerts import build_alert
+from sentineltrade.detection.service import DetectionService
+from sentineltrade.detection.spoofing import SpoofingDetector
+from sentineltrade.detection.store import PostgresAlertStore
 from sentineltrade.generator.faults import FaultConfig, FaultType, apply_faults
 from sentineltrade.generator.flow import FlowConfig, generate_events
 from sentineltrade.generator.replay import replay
@@ -237,3 +247,40 @@ def test_redelivered_records_are_not_stored_twice_in_postgresql(data, prefix, en
     }
     assert len(letters) == len(stream.faults)
     assert stats["rejected"] <= len(stream.faults)
+
+
+def detect_from_kafka(data, prefix, group, store):
+    consumer = Consumer(consumer_config(group))
+    service = DetectionService(
+        consumer, IngestionPipeline(data.reference), store, topic_prefix=prefix
+    )
+    try:
+        return service.run(idle_exit_seconds=5)
+    finally:
+        consumer.close()
+
+
+def test_events_become_stored_alerts_through_kafka(prefix, engine):
+    scenario = generate_events(FlowConfig(seed=101, duration_seconds=600, spoofing_scenarios=4))
+    detector = SpoofingDetector()
+    for event in scenario.events:
+        detector.add(event)
+    expected = {
+        build_alert(d, d.cancelled_at).alert_id: build_alert(d, d.cancelled_at).risk_score
+        for d in detector.evaluate()
+    }
+    load_reference(engine, scenario.reference)
+    publish(apply_faults(scenario.events).deliveries, prefix)
+
+    def stored():
+        with engine.connect() as connection:
+            rows = connection.execute(select(alert.c.alert_id, alert.c.risk_score))
+            return {row.alert_id: float(row.risk_score) for row in rows}
+
+    first = detect_from_kafka(scenario, prefix, f"{prefix}detect", PostgresAlertStore(engine))
+    assert stored() == expected
+    assert first["alerts"] == len(expected) > 0
+
+    again = detect_from_kafka(scenario, prefix, f"{prefix}detect-2", PostgresAlertStore(engine))
+    assert again["alerts"] == 0 and again["already_stored"] == len(expected)
+    assert stored() == expected

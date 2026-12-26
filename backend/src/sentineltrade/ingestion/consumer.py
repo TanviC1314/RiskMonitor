@@ -58,6 +58,30 @@ def with_retry(
             sleep(delay)
 
 
+def consume_until_idle(
+    run_once: Callable[[], int],
+    is_assigned: Callable[[], bool],
+    idle_exit_seconds: float | None,
+    assignment_timeout_seconds: float = 60.0,
+    clock: Callable[[], float] = time.monotonic,
+) -> None:
+    """Call `run_once` until interrupted, or until quiet for `idle_exit_seconds` if given."""
+    started = clock()
+    quiet_since = None  # set once partitions are assigned; joining a group takes a while
+    while True:
+        handled = run_once()
+        now = clock()
+        if handled or (quiet_since is None and is_assigned()):
+            quiet_since = now
+        if idle_exit_seconds is None or handled:
+            continue
+        if quiet_since is None:
+            if now - started >= assignment_timeout_seconds:
+                raise ConsumeError("no partitions were assigned; is the broker reachable?")
+        elif now - quiet_since >= idle_exit_seconds:
+            return
+
+
 class IngestionService:
     def __init__(
         self,
@@ -97,20 +121,14 @@ class IngestionService:
     ) -> Counter[str]:
         """Consume until interrupted, or until idle for `idle_exit_seconds` if given."""
         self.subscribe()
-        started = clock()
-        quiet_since = None  # set once partitions are assigned; joining a group takes a while
-        while True:
-            handled = self.run_once()
-            now = clock()
-            if handled or (quiet_since is None and self._assigned):
-                quiet_since = now
-            if idle_exit_seconds is None or handled:
-                continue
-            if quiet_since is None:
-                if now - started >= assignment_timeout_seconds:
-                    raise ConsumeError("no partitions were assigned; is the broker reachable?")
-            elif now - quiet_since >= idle_exit_seconds:
-                return self.stats
+        consume_until_idle(
+            self.run_once,
+            lambda: self._assigned,
+            idle_exit_seconds,
+            assignment_timeout_seconds,
+            clock,
+        )
+        return self.stats
 
     def run_once(self, timeout: float = 1.0) -> int:
         """Handle one batch and commit it. Returns the number of records handled."""

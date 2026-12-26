@@ -91,11 +91,17 @@ sends outbox rows to `surveillance-alerts`, so the database and topic cannot sil
 **Late events.** A configurable lateness is allowed per topic partition. Events later than that
 are still processed, flagged `is_late`, and counted.
 
-**Current state (Milestone 4).** Ingestion writes each batch and its run counters in one
-transaction. `event_id` is the primary key of each event table and inserts skip existing rows, so
-redelivery after a crash stores nothing twice. Rejected records are kept once per topic,
-partition, offset and content. The alert outbox arrives with alerts in Milestone 5. The lateness
-watermark is still held in memory and starts again after a restart.
+**Current state.** Ingestion writes each batch and its run counters in one transaction.
+`event_id` is the primary key of each event table and inserts skip existing rows, so redelivery
+after a crash stores nothing twice. Rejected records are kept once per topic, partition, offset
+and content. The lateness watermark is held in memory and starts again after a restart.
+
+The detection service reads the three trade topics independently of ingestion. It keeps one
+detector per partition number, whose watermark is the slowest of the three topics less the allowed
+lateness, and commits offsets one retention period behind it, so a restart rebuilds the state by
+reading that stretch again. An alert and its evidence are written in one transaction, keyed so
+that it is stored once. A very late event does not revise a window already judged. Publishing
+alerts to `surveillance-alerts` through an outbox is not built yet.
 
 ## 4. Database model
 
