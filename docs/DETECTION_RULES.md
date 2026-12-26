@@ -1,7 +1,7 @@
 # Detection rules and methodology
 
-Status: **design; not yet implemented.** Thresholds below are illustrative starting values for
-synthetic data. They are not regulatory limits or industry standards.
+Status: **the spoofing rule is implemented; the others are design.** Thresholds below are
+illustrative starting values for synthetic data. They are not regulatory limits or industry standards.
 
 Every output is an **indicator for investigation**, never a finding of misconduct. Legitimate
 activity, such as market making, can resemble these patterns.
@@ -21,6 +21,24 @@ Price movement around a spoofing or layering candidate is recorded as supporting
 does not show that the orders caused the movement.
 
 A rule needing a baseline does not fire until a minimum history exists.
+
+## Spoofing rule, exactly
+
+An order raises a detection when all of these hold:
+
+1. It is a limit order whose quantity, at entry or after a modification, is at least
+   `size_multiple` (5) times the median size of other new orders on the instrument in the previous
+   `baseline_window_seconds` (300). With fewer than `min_baseline_orders` (20) it is not judged.
+2. It was cancelled no more than `cancel_within_seconds` (10) after it became that large.
+3. No more than `max_filled_fraction` (10%) of it was filled.
+4. The same account executed on the opposite side of the same instrument between the order's
+   entry and `opposite_window_seconds` (30) after its cancellation.
+
+Thresholds are inclusive and can be overridden per instrument. All times are event times. The
+detector accepts events in any order and judges an order once its window has closed, so an alert
+arrives at least 30 seconds of event time after the cancellation.
+
+One account spreading the pattern across related accounts is not detected by this rule.
 
 ## How the generator simulates spoofing
 
