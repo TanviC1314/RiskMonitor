@@ -166,3 +166,40 @@ dead_letter_event = Table(
     ),
 )
 Index(None, dead_letter_event.c.reason)
+
+alert = Table(
+    "alert",
+    metadata,
+    Column("alert_id", Uuid, primary_key=True),
+    Column("dedup_key", Text, nullable=False, unique=True),
+    Column("category", Text, nullable=False),
+    Column("account_id", Text, ForeignKey("account.account_id"), nullable=False),
+    Column("instrument_id", Text, ForeignKey("instrument.instrument_id"), nullable=False),
+    Column("detected_at", _TIMESTAMP, nullable=False),
+    Column("event_from", _TIMESTAMP, nullable=False),
+    Column("event_to", _TIMESTAMP, nullable=False),
+    Column("risk_score", Numeric(4, 1), nullable=False),
+    Column("severity", Text, nullable=False),
+    Column("explanation", Text, nullable=False),
+    Column("score_breakdown", JSONB, nullable=False),
+    Column("triggered_rules", JSONB, nullable=False),
+    Column("transaction_ids", JSONB, nullable=False),
+    Column("code_version", Text, nullable=False),
+)
+Index(None, alert.c.detected_at, alert.c.alert_id)
+Index(None, alert.c.account_id, alert.c.detected_at)
+Index(None, alert.c.severity, alert.c.detected_at)
+
+# No foreign key to the event tables: detection and ingestion read Kafka independently, so an
+# alert may be raised before its events are stored. The event is copied, so an alert is complete
+# on its own.
+alert_evidence = Table(
+    "alert_evidence",
+    metadata,
+    Column("alert_id", Uuid, ForeignKey("alert.alert_id"), primary_key=True),
+    Column("event_id", Uuid, primary_key=True),
+    Column("role", Text, nullable=False),
+    Column("event_ts", _TIMESTAMP, nullable=False),
+    Column("event", JSONB, nullable=False),
+)
+Index(None, alert_evidence.c.event_id)
