@@ -60,6 +60,18 @@ Medium, High) are configurable.
 
 The score **ranks review priority**. It is not a probability of criminal activity.
 
+For spoofing (maximum points, then what earns them in full):
+
+| Component | Max | Full points when |
+| --- | --- | --- |
+| Size | 30 | the order is twice the size threshold |
+| Speed | 20 | cancelled immediately, falling to none at the time limit |
+| Opposite activity | 20 | the opposite-side quantity reaches the median order size |
+| Unfilled | 10 | nothing was filled |
+| Repetition | 20 | two or more earlier occurrences by the account on the instrument |
+
+Severity is Low below 50, Medium from 50 and High from 70. These bands are untuned defaults.
+
 ## Machine learning
 
 - Isolation Forest over features per account, instrument and window, kept separate from rules.
