@@ -15,7 +15,7 @@ from sqlalchemy import Engine, text
 
 from sentineltrade.api.deps import Database
 from sentineltrade.api.errors import error_response, register_error_handlers
-from sentineltrade.api.routes import data_quality, events, reference
+from sentineltrade.api.routes import alerts, data_quality, events, reference
 from sentineltrade.common.database import make_engine
 from sentineltrade.common.logging import fields
 
@@ -66,6 +66,6 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         database.execute(text("SELECT 1"))
         return {"status": "ready"}
 
-    for router in (events.router, reference.router, data_quality.router):
+    for router in (alerts.router, events.router, reference.router, data_quality.router):
         app.include_router(router)
     return app

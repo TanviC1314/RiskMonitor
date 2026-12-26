@@ -41,6 +41,9 @@ def test_health_does_not_touch_the_database():
     "path",
     [
         "/api/v1/events?limit=0",
+        "/api/v1/alerts?severity=CRITICAL",
+        "/api/v1/alerts?min_score=101",
+        "/api/v1/alerts/not-a-uuid",
         "/api/v1/events?limit=501",
         "/api/v1/events?event_type=NONSENSE",
         "/api/v1/events?since=2026-01-15T10:00:00",  # no timezone

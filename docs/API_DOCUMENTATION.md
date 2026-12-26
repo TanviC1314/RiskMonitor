@@ -16,6 +16,8 @@ roles are added (Milestone 9).
 | --- | --- |
 | `GET /health` | The process is running |
 | `GET /health/ready` | The database answers |
+| `GET /api/v1/alerts` | Surveillance alerts, most recently raised first |
+| `GET /api/v1/alerts/{alert_id}` | One alert with explanation, score breakdown, rule parameters and evidence |
 | `GET /api/v1/events` | Order and execution events, newest first |
 | `GET /api/v1/events/{event_id}` | Any event, including market and account events, with lineage |
 | `GET /api/v1/accounts`, `/accounts/{account_id}` | Accounts; one account with its traders |
@@ -29,6 +31,8 @@ roles are added (Milestone 9).
   `next_cursor`, which is `null` on the last page.
 - **Event filters:** `instrument_id`, `account_id`, `order_id`, `event_type`, `since`
   (inclusive) and `until` (exclusive). Times need a timezone, for example `2026-01-15T09:00:00Z`.
+- **Alert filters:** `severity` (`LOW`, `MEDIUM`, `HIGH`), `account_id`, `instrument_id`,
+  `min_score`, and `since` / `until` on the event time of the latest evidence.
 - **Dead-letter filter:** `reason`.
 - **Money:** prices are strings, so no precision is lost.
 - **Request ID:** every response has an `X-Request-ID` header that matches a log line.
@@ -78,7 +82,6 @@ curl.exe "http://127.0.0.1:8000/api/v1/events?limit=1&event_type=ORDER_CANCEL"
 
 | Area | Endpoints | Stage |
 | --- | --- | --- |
-| Alerts and risk | `GET /alerts`, `/alerts/{id}`, `/alerts/{id}/risk` | M5 |
 | Rules | `GET /rules`, `PUT /rules/{id}` | M5 |
 | Activity and history | `/accounts/{id}/activity`, `/instruments/{id}/timeline` | M7 |
 | Cases | `GET, POST /cases`, `PATCH /cases/{id}`, `POST /cases/{id}/notes` | M7 |
