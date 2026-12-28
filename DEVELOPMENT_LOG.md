@@ -2,6 +2,43 @@
 
 Newest entries first.
 
+## 2026-12-28: Alert dashboard (first end-to-end version)
+
+**Implemented**
+
+- React and TypeScript dashboard: alert queue with filters, paging and refresh; alert detail
+  with explanation, score breakdown, rule parameters and evidence.
+- A CI job for the dashboard.
+
+**Technical decisions**
+
+- Only React, Vite, TypeScript and Tailwind CSS. Routing and data loading are a few lines each,
+  and tests use Node's runner.
+- A backend test checks the TypeScript types against the API schema.
+
+**Tests performed**
+
+- 250 backend unit tests and 11 dashboard tests pass locally; type check and build pass.
+- A 2,400 s run (seed 7) through Kafka and detection raised 25 alerts. In a browser: paging
+  (with a second set of 34), the severity filter, the detail page, an unreachable API and
+  recovery, light and dark themes, and a phone-width screen.
+
+**Problems encountered and fixes**
+
+- The explanation said an order was "placed" at its final size even when it had been enlarged
+  later, and left out that the opposite-side trades could follow the cancellation. Found by
+  reading an alert on screen; fixed with a test.
+
+**Known limitations**
+
+- No login, roles or masking. No automated browser tests.
+- The queue is ordered by when alerts were raised, not by score.
+- Alerts raised before the wording fix keep their original text.
+
+**Next task:** the layering rule, with a labelled layering scenario in the generator.
+
+**Commits:** `b2d4943`, `1f75371`, and this entry's commit.
+
 ## 2026-12-26: Spoofing detection and alerts (Milestone 5, first part)
 
 **Implemented**

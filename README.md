@@ -11,9 +11,11 @@ SentinelTrade is the project name; the GitHub repository is
 
 ## Project status
 
-**Milestones 1 to 4 are complete, and Milestone 5 has started: a spoofing rule raises scored,
-explainable alerts that the API serves. The other rules and the dashboard are not built.**
+**The first end-to-end version works: a generated event travels through Kafka, a spoofing rule,
+PostgreSQL and the API to an alert dashboard.** Milestones 1 to 4 are complete and 5 has started.
 Features are listed as available only once they are implemented and tested.
+
+![Alert detail with score breakdown and rule parameters](docs/images/alert-detail.jpg)
 
 | Capability | Status |
 | --- | --- |
@@ -24,7 +26,8 @@ Features are listed as available only once they are implemented and tested.
 | PostgreSQL schema, migrations, idempotent persistence, dead-letter records | Implemented |
 | Read-only API: alerts, events with lineage, accounts, instruments, data quality | Implemented, not yet authenticated |
 | Spoofing rule, risk scoring, alerts with evidence, detection service | Implemented, [evaluated on synthetic data](docs/DETECTION_RULES.md#results-spoofing-rule) |
-| Layering, wash trading, unusual activity, pre-announcement rules; dashboard | Planned |
+| Dashboard: alert queue and alert detail | Implemented |
+| Layering, wash trading, unusual activity, pre-announcement rules; other dashboard pages | Planned |
 | Machine learning, Spark, AI assistant, security, observability | Planned |
 
 ## Problem statement
@@ -108,6 +111,7 @@ Java/Spring Boot is not used: nothing in the design currently needs a second bac
 - [ ] **M5 Surveillance engine:** rules, risk scoring, explainable alerts (spoofing done)
 - [ ] **M6 Machine learning:** features, Isolation Forest, evaluation, false-positive analysis
 - [ ] **M7 Frontend:** overview, live surveillance, investigation, cases, data quality, admin
+  (alert queue and alert detail done)
 - [ ] **M8 AI:** RAG, MCP tools, grounded investigation assistant
 - [ ] **M9 Production engineering:** auth, RBAC, audit, monitoring, deployment, CI, end-to-end tests
 
@@ -159,6 +163,21 @@ the API; open <http://127.0.0.1:8000/docs> and try `GET /api/v1/alerts`.
 
 A database holds the reference data of one generator run. Loading a run made with a different
 seed or size is refused; start with an empty database (`docker compose down -v`) instead.
+
+## Open the dashboard
+
+Needs Node.js 22. With the API running, in a second terminal from the repository root:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open <http://127.0.0.1:5173>. The dev server forwards `/api` to the API, and both listen on the
+local machine only.
+
+![Alert queue](docs/images/alert-queue.jpg)
 
 ## Repository layout
 

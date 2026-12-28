@@ -12,6 +12,8 @@ other than loopback.
 - Parameterised queries only.
 - Errors carry no submitted values, SQL or stack traces; SQL parameters are kept out of logs.
 - The API is read-only.
+- The dashboard renders all data as text and reaches the API through a same-origin proxy, so the
+  API allows no cross-origin access. Its dev server listens on loopback only.
 
 ## Roles
 

@@ -1,9 +1,14 @@
 # Testing
 
-Status: **unit tests (244) cover schemas, generator, validation, producer, consumer, database
+Status: **unit tests (250) cover schemas, generator, validation, producer, consumer, database
 settings, API request handling, the spoofing rule, scoring, the detection service and the metric
 definitions; integration tests (25) run against real Kafka and PostgreSQL.** ML, end-to-end and
 benchmark levels below are planned.
+
+The dashboard has 11 tests for its API client, formatting and routing, run with Node's test
+runner (`npm test` in `frontend/`); `npm run build` type-checks and builds it. A backend test
+compares the dashboard's types with the API's schema. There are no automated browser tests yet:
+the pages were checked by hand.
 
 Run the current suite from `backend/`:
 
@@ -26,8 +31,8 @@ cd backend
 They create prefixed topics and temporary databases and delete them afterwards, and fail (not
 skip) if a service is unreachable.
 
-GitHub Actions runs lint, format check and unit tests in one job and the integration tests in
-another, on every push to `main` and on pull requests.
+GitHub Actions runs three jobs on every push to `main` and on pull requests: backend lint, format
+check and unit tests; dashboard tests and build; and the integration tests.
 
 | Level | Scope | Tooling |
 | --- | --- | --- |

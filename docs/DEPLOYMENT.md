@@ -53,6 +53,12 @@ effect on an existing volume.
 
 Stop with `docker compose down`. Adding `-v` also deletes the stored data.
 
+## Dashboard
+
+From `frontend/`, `npm ci` then `npm run dev` serves it at `http://127.0.0.1:5173` and forwards
+`/api` to `http://127.0.0.1:8000`; set `API_URL` to point elsewhere. There is no production
+hosting for it yet.
+
 ## Verification status
 
 | Item | Status |
@@ -68,3 +74,4 @@ Stop with `docker compose down`. Adding `-v` also deletes the stored data.
 | Topics and records survive `docker compose down` and `up` | Passed |
 | Producing and consuming from a host application | Passed (integration tests and an end-to-end run) |
 | Migrations, then Kafka to PostgreSQL to API on the host | Passed |
+| Kafka to detection to API to dashboard in a browser | Passed |
