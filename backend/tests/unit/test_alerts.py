@@ -4,8 +4,9 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import ValidationError
 
+from sentineltrade.common.events import OrderCancel, OrderModify, OrderNew, TradeExecution
 from sentineltrade.detection.alerts import ScoringConfig, Severity, build_alert
-from tests.unit.test_spoofing import detect, history, pattern
+from tests.unit.test_spoofing import detect, event, history, pattern
 
 NOW = datetime(2026, 1, 15, 10, 0, tzinfo=UTC)
 
@@ -63,3 +64,18 @@ def test_the_same_order_always_gives_the_same_alert_id(detection):
 def test_inconsistent_scoring_configuration_is_refused(config):
     with pytest.raises(ValidationError):
         ScoringConfig(**config)
+
+
+def test_the_explanation_says_how_an_enlarged_order_grew_and_when_the_trades_happened():
+    events = [
+        event(OrderNew, 40, "G", 100),
+        event(OrderModify, 60, "G", 1000),
+        event(OrderCancel, 63, "G", 1000),
+        event(TradeExecution, 80, "S", 80, side="SELL"),  # after the cancellation
+    ]
+    (found,) = detect(history() + events)
+    text = build_alert(found, NOW).explanation
+    assert "placed" not in text  # it was entered small
+    assert "for up to 1000" in text
+    assert "3.0 s after it passed the size threshold" in text
+    assert "Between the order's entry and 30 s after its cancellation" in text

@@ -155,13 +155,14 @@ def build_alert(
     )
     trades = [e.trade_id for _, e in events if isinstance(e, TradeExecution)]
     explanation = (
-        f"Account {detection.account_id} placed a {detection.side} order for "
-        f"{detection.quantity} {detection.instrument_id}, {detection.size_ratio:.1f} times the "
-        f"median recent order of {detection.median_quantity:g}. It was cancelled "
-        f"{detection.cancel_seconds:.1f} s later with {detection.filled_fraction:.0%} filled, and "
-        f"the same account executed {detection.opposite_quantity} on the {detection.side.opposite} "
-        f"side. This pattern is an indicator for review. It does not establish intent or "
-        f"misconduct."
+        f"Account {detection.account_id} had a {detection.side} limit order in "
+        f"{detection.instrument_id} for up to {detection.quantity}, {detection.size_ratio:.1f} "
+        f"times the median recent order of {detection.median_quantity:g}. It was cancelled "
+        f"{detection.cancel_seconds:.1f} s after it passed the size threshold, with "
+        f"{detection.filled_fraction:.0%} filled. Between the order's entry and "
+        f"{detection.parameters.opposite_window_seconds:g} s after its cancellation, the same "
+        f"account executed {detection.opposite_quantity} on the {detection.side.opposite} side. "
+        f"This pattern is an indicator for review. It does not establish intent or misconduct."
     )
     return Alert(
         alert_id=uuid5(NAMESPACE_URL, f"sentineltrade:alert:{dedup_key}"),
